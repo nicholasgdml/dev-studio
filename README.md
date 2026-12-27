@@ -81,8 +81,3 @@ Registre a decisão e o próximo passo sem incluir dados pessoais ou segredos.
 > **Próximo passo** — Executar os testes de busca e anexar o resultado.
 
 Esta edição pública documenta meu método e oferece um roteiro reutilizável. A instalação pessoal do Orca, os históricos e as memórias locais ficam fora do repositório.
-
----
-
-[Nicholas Leal](https://github.com/nicholasgdml) · [Orbia](https://github.com/nicholasgdml/orbia) · [Speak Yourself](https://github.com/nicholasgdml/speak-yourself)
-
