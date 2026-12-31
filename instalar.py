@@ -62,16 +62,27 @@ MODULES = (
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("project", type=Path)
+    p.add_argument("project", type=Path, help="Caminho do projeto")
+    p.add_argument("--novo", action="store_true", help="Criar uma pasta nova com um catálogo de exemplo")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--remove", action="store_true")
     p.add_argument("--bots", type=Path, help="Diretório de bots existentes do Orca")
     a = p.parse_args()
-    root = a.project.resolve(strict=True)
-    if not root.is_dir():
+    if a.novo and (a.remove or a.bots):
+        p.error("Use --novo sozinho ou com --dry-run.")
+    project = a.project.expanduser()
+    if a.novo and (project.exists() or project.is_symlink()):
+        p.error("A pasta já existe. Escolha outro nome ou instale sem --novo.")
+    root = project.resolve()
+    if not a.novo and not root.is_dir():
         p.error("Escolha uma pasta de projeto.")
     studio = root / ".dev-studio"
     changes = {}
+    if a.novo:
+        demo = Path(__file__).resolve().parent / "modulos/exemplos/catalogo.html"
+        if not demo.is_file():
+            p.error("Extraia o ZIP inteiro para criar o exemplo.")
+        changes[root / "index.html"] = demo.read_bytes()
     originals = {}
     files = FILES.copy()
     for name in MODULES:
@@ -141,6 +152,8 @@ def main():
                 if b"modulos-ds22" in old or b"Dev Studio 2.2" in old:
                     p.error(f"Versão anterior detectada: {path}")
                 changes[path] = old + block
+    if a.novo and not a.dry_run:
+        root.mkdir(parents=True, exist_ok=False)
     for path, data in changes.items():
         print("Remover" if data is None else "Gravar", path)
         if a.dry_run:
@@ -162,6 +175,9 @@ def main():
         for folder in (studio / "visual/guias", studio / "visual/exemplos", studio / "visual", studio):
             if folder.is_dir() and not any(folder.iterdir()):
                 folder.rmdir()
+    if a.novo and not a.dry_run:
+        print("Abra no navegador:", root / "index.html")
+        print("Abra no Orca:", root)
     print("Simulação" if a.dry_run else "Concluído", len(changes), "alterações")
 
 

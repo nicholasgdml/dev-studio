@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo · Dev Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#153b32;font:1rem/1.5 system-ui}
+main{margin:8vh auto;padding:24px;max-width:680px}
+small{font-weight:700;letter-spacing:.12em}
+h1{font:clamp(2.5rem,7vw,4rem) Georgia,serif;margin:24px 0}
+form,li{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input,button{font:inherit;padding:12px 16px;border:1px solid #1c5446;border-radius:8px}
+input{min-width:0;width:100%;flex:1 1 180px}
+button{background:#174b40;color:white;cursor:pointer}
+button[type=reset]{background:transparent;color:#174b40}
+ul{padding:0}
+li{justify-content:space-between;padding:20px 0;border-top:1px solid #c7d3c8}
+li span{color:#52695d}
+</style>
+<main>
+<small>DEV STUDIO · EXEMPLO LOCAL</small>
+<h1>Catálogo do café</h1>
+<form role="search">
+<input type="search" aria-label="Nome do produto" placeholder="Busque por café ou chá">
+<button>Buscar</button><button type="reset">Limpar filtros</button>
+</form>
+<p role="status"></p><ul></ul>
+</main>
+<script>
+const items = [['Café da serra','250 g'],['Chá de hortelã','50 g'],['Cacau em pó','100 g']];
+const form = document.querySelector('form');
+const list = document.querySelector('ul');
+const normalize = text => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function render(term) {
+  const matches = items.filter(([name]) => normalize(name).includes(normalize(term)));
+  list.replaceChildren();
+  for (const [name, size] of matches) {
+    const row = document.createElement('li');
+    const detail = document.createElement('span');
+    detail.textContent = size;
+    row.append(name,detail);
+    list.append(row);
+  }
+  document.querySelector('[role=status]').textContent = ['Nenhum resultado. Tente outro nome.', '1 produto'][matches.length] || matches.length + ' produtos';
+}
+form.onsubmit = event => { event.preventDefault(); render(form.elements[0].value); };
+form.onreset = () => render('');
+render('');
+</script>
+</html>

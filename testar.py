@@ -24,6 +24,20 @@ class Studio(unittest.TestCase):
     def install(self, *args, code=0):
         return self.command(sys.executable, ROOT / "instalar.py", self.root, *args, code=code)
 
+    def test_novo(self):
+        folder = self.root / "Meu projeto"
+        create = (sys.executable, ROOT / "instalar.py", folder, "--novo")
+        self.command(*create, "--dry-run")
+        self.assertFalse(folder.exists())
+        self.command(*create)
+        self.assertTrue((folder / ".dev-studio/AGENTS.md").is_file())
+        page = folder / "index.html"
+        self.assertEqual(page.read_bytes(), (ROOT / "modulos/exemplos/catalogo.html").read_bytes())
+        page.write_bytes(b"custom")
+        self.command(*create, code=2)
+        self.command(sys.executable, ROOT / "instalar.py", folder, "--remove")
+        self.assertEqual(page.read_bytes(), b"custom")
+
     def test_local(self):
         self.install("--dry-run")
         self.assertFalse(self.studio.exists())

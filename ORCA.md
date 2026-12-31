@@ -1,13 +1,13 @@
 # Primeira sessão no Orca
 
 1. Instale o [Orca](https://github.com/stablyai/orca) e configure o agente que você já utiliza, como Codex ou Claude Code. Confira a conta e as permissões antes de abrir o projeto. Custos e limites dependem do provedor.
-2. Execute o [instalador](README.md#instalação) no diretório de trabalho correto. Abra esse mesmo diretório no Orca. A pasta do ZIP contém o instalador. A pasta do projeto recebe `.dev-studio`.
+2. Execute o [instalador](README.md#instalação) na pasta extraída, apontando para o projeto. Abra esse mesmo diretório no Orca. A pasta do ZIP contém o instalador. A pasta do projeto recebe `.dev-studio`.
 3. Abra uma conversa ou use o grupo existente. Em uma conversa antiga peça uma releitura. O kit público fornece instruções locais e funciona sem alterar a configuração global do Orca.
 
 ## Confirmar o carregamento
 
 ```text
-Leia .dev-studio/AGENTS.md, TEAM.md e visual/FLUXO.md dentro de .dev-studio.
+Leia .dev-studio/AGENTS.md, .dev-studio/TEAM.md e .dev-studio/visual/FLUXO.md.
 Confirme a versão encontrada e descreva a função de Atlas, Pixel e Scout.
 Informe quais perfis estão realmente disponíveis como bots e quais foram
 apenas lidos como arquivos. Confira se o gerador e o auditor existem.
