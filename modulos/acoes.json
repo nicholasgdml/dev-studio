@@ -1,0 +1,4 @@
+[
+  {"id":"buscar","acao":"Buscar item","termos":["buscar","pesquisar"],"obrigatoria":true},
+  {"id":"limpar","acao":"Limpar filtros","termos":["limpar filtros","remover filtros"],"obrigatoria":false}
+]

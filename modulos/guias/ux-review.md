@@ -1,0 +1,1 @@
+Percorra a tarefa principal do início ao retorno. Avalie hierarquia, texto, ação reversível, teclado, foco, legibilidade, erro recuperável e telas estreitas. Teste valores longos e zero. Para cada achado informe tela, passo, impacto, prioridade e correção verificável. Diferencie hipótese de falha observada. Não afirme ter testado teclado num desenho estático.

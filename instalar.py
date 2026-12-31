@@ -1,8 +1,8 @@
-"""Dev Studio 2.2 — edição pública para Python 3.10+."""
+"""Dev Studio 2.4 — edição pública para Python 3.10+."""
 import argparse
 from pathlib import Path
 
-TEAM = """# Dev Studio 2.2 · edição pública
+BASE_TEAM = """# Dev Studio 2.2 · edição pública
 Siga as regras do projeto e as permissões do usuário. Preserve mudanças locais.
 Leia PROJECT.md para contexto e HANDOFF.md ao retomar. Use TASK.md para o aceite.
 Use apenas os especialistas necessários, um executor por vez e sem delegação em cascata.
@@ -35,13 +35,29 @@ Classifique cada achado por impacto, evidência e correção. Não aprove sem ev
 Peça uma previsão do resultado, mostre como verificar e proponha uma variação
 para praticar. Dê dicas graduais quando a intenção for aprender."""
 }
-MARK = "<!-- dev-studio-public-2.2 -->"
+BASE_MARK = "<!-- dev-studio-public-2.2 -->"
+TEAM = BASE_TEAM.replace("2.2", "2.4") + """Para design, leia visual/FLUXO.md. Atlas inventaria ações, Pixel desenha e Scout revisa.
+Peça aprovação antes do HTML e autorização separada antes de alterar o produto.
+"""
+MARK = "<!-- dev-studio-public-2.4 -->"
 FILES = {"TEAM.md": TEAM, "PROJECT.md": "# Projeto\nObjetivo, stack e restrições\n",
          "TASK.md": "# Tarefa\nObjetivo, escopo e critérios de aceite\n",
          "HANDOFF.md": "# Retomada\nDecisão, evidência, pendências e próximo passo\n"}
 for role, body in ROLES.items():
     FILES[f"{role}.md"] = f"# {role.title()}\n{body}\n"
 FILES["AGENTS.md"] = f"{MARK}\nLeia TEAM.md e comece por atlas.md. Consulte os outros perfis sob demanda.\n"
+
+
+LEGACY = {
+    "TEAM.md": BASE_TEAM,
+    "AGENTS.md": FILES["AGENTS.md"].replace(MARK, BASE_MARK),
+}
+MODULES = (
+    "FLUXO.md", "auditar.mjs", "desenhar.mjs", "acoes.json", "exemplos/catalogo.json",
+    "guias/produto-24.md", "guias/cobertura-24.md", "guias/ux-review.md",
+    "guias/design-handoff.md", "guias/rapid-prototyping.md", "guias/user-flow.md",
+    "guias/visual-regression.md", "guias/wireframing.md",
+)
 
 
 def main():
@@ -56,20 +72,36 @@ def main():
         p.error("Escolha uma pasta de projeto.")
     studio = root / ".dev-studio"
     changes = {}
-    if studio.resolve() != studio or studio.is_symlink():
+    originals = {}
+    files = FILES.copy()
+    for name in MODULES:
+        src = Path(__file__).resolve().parent / "modulos" / name
+        if not src.is_file():
+            p.error(f"Pacote incompleto. Extraia o ZIP inteiro. Falta {name}")
+        files["visual/" + name] = src.read_text(encoding="utf-8")
+    if (studio.exists() and not studio.is_dir()) or studio.resolve() != studio or studio.is_symlink():
         p.error("Diretório redirecionado.")
     owner = studio / "AGENTS.md"
     if studio.is_dir() and any(studio.iterdir()) and (
-            owner.is_symlink() or not owner.is_file() or owner.read_bytes() != FILES["AGENTS.md"].encode()):
+            owner.is_symlink() or not owner.is_file() or owner.read_bytes() not in (FILES["AGENTS.md"].encode(), LEGACY["AGENTS.md"].encode())):
         p.error("Pasta existente sem identificação desta edição. Nenhuma alteração.")
-    for name, body in FILES.items():
+    for folder in (studio / "visual", studio / "visual/guias", studio / "visual/exemplos"):
+        if folder.is_symlink() or folder.resolve() != folder or (folder.exists() and not folder.is_dir()):
+            p.error(f"Pasta inválida: {folder}")
+    for name, body in files.items():
         path = studio / name
         if path.is_symlink() or path.resolve() != path:
             p.error(f"Caminho redirecionado: {path}")
         data = body.encode()
         if path.exists():
-            if path.read_bytes() != data:
-                if a.remove:
+            if not path.is_file() or path.stat().st_nlink != 1:
+                p.error(f"Arquivo inválido: {path}")
+            originals[path] = path.read_bytes()
+            if name in LEGACY and originals[path] == LEGACY[name].encode():
+                changes[path] = None if a.remove else data
+                continue
+            if originals[path] != data:
+                if a.remove or (name not in LEGACY and not name.startswith("visual/")):
                     print("Preservado:", path)
                     continue
                 p.error(f"Configuração existente preservada: {path}")
@@ -88,7 +120,17 @@ def main():
             path = matches[0] / "SOUL.md"
             if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
                 p.error(f"Perfil inválido: {path}")
-            old = path.read_bytes()
+            if path in originals:
+                p.error(f"Perfil sobreposto: {path}")
+            old = originals[path] = path.read_bytes()
+            legacy = f"\n\n{BASE_MARK}\n{BASE_TEAM}\n{body}\n{BASE_MARK}\n".encode()
+            if BASE_MARK.encode() in old:
+                if not old.endswith(legacy) or old.count(BASE_MARK.encode()) != 2 or MARK.encode() in old:
+                    p.error(f"Bloco anterior personalizado preservado: {path}")
+                old = old[:-len(legacy)]
+                if a.remove:
+                    changes[path] = old
+                    continue
             block = f"\n\n{MARK}\n{TEAM}\n{body}\n{MARK}\n".encode()
             if MARK.encode() in old:
                 if not old.endswith(block) or old.count(MARK.encode()) != 2:
@@ -103,19 +145,23 @@ def main():
         print("Remover" if data is None else "Gravar", path)
         if a.dry_run:
             continue
+        if path in originals and path.read_bytes() != originals[path]:
+            p.error(f"Alteração concorrente: {path}")
         if data is None:
             path.unlink()
-        elif path.parent == studio:
-            studio.mkdir(exist_ok=True)
+        elif path not in originals:
+            path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as f:
                 f.write(data)
         else:
-            tmp = path.with_name("SOUL.md.ds22.tmp")
+            tmp = path.with_name(path.name + ".ds24.tmp")
             with tmp.open("xb") as f:
                 f.write(data)
             tmp.replace(path)
-    if a.remove and not a.dry_run and studio.is_dir() and not any(studio.iterdir()):
-        studio.rmdir()
+    if a.remove and not a.dry_run:
+        for folder in (studio / "visual/guias", studio / "visual/exemplos", studio / "visual", studio):
+            if folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
     print("Simulação" if a.dry_run else "Concluído", len(changes), "alterações")
 
 

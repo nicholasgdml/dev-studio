@@ -1,0 +1,7 @@
+[
+  ["titulo",24,16,460,48,"Catálogo de exemplo","title"],
+  ["consulta",24,80,240,48,"Café","box"],
+  ["busca",280,80,140,48,"Buscar","action"],
+  ["filtros",24,144,240,48,"Limpar filtros","action"],
+  ["lista",24,216,396,64,"1 resultado · Café","box"]
+]
